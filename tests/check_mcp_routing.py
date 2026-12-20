@@ -17,13 +17,24 @@ from pathlib import Path
 class EngineError(Exception):
     pass
 
+class Workspace:
+    def __init__(self, value):
+        self.marker = value
+
+    def __getitem__(self, name):
+        if not isinstance(name, str):
+            raise TypeError("variable name must be string")
+        if name != "marker":
+            raise NameError(name)
+        return self.marker
+
 class MatlabEngine:
     def __init__(self, value):
-        self.workspace = {"marker": value}
+        self.workspace = Workspace(value)
 
     def run(self, filename, nargout):
         _, value = Path(filename).read_text().strip().removesuffix(";").split(" = ")
-        self.workspace["marker"] = int(value)
+        self.workspace.marker = int(value)
 
 def find_matlab():
     return ("AgentC", "AgentA", "AgentB")
@@ -50,6 +61,8 @@ async def check_session(name, marker, fixture_dir):
             assert json.loads(updated.content[0].text)["status"] == "success"
             final = await session.call_tool("getVariable", {"variable_name": "marker"})
             assert json.loads(final.content[0].text)["value"] == marker * 10
+            missing = await session.call_tool("getVariable", {"variable_name": "other_marker"})
+            assert json.loads(missing.content[0].text)["error_type"] == "KeyError"
 
 
 async def main(fixture_dir):
