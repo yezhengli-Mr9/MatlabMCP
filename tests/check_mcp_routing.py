@@ -17,6 +17,9 @@ from pathlib import Path
 class EngineError(Exception):
     pass
 
+class MatlabExecutionError(Exception):
+    pass
+
 class Workspace:
     def __init__(self, value):
         self.marker = value
@@ -25,12 +28,16 @@ class Workspace:
         if not isinstance(name, str):
             raise TypeError("variable name must be string")
         if name != "marker":
-            raise NameError(name)
+            raise MatlabExecutionError(name)
         return self.marker
 
 class MatlabEngine:
     def __init__(self, value):
         self.workspace = Workspace(value)
+
+    def exist(self, name, kind):
+        assert kind == "var"
+        return int(name == "marker")
 
     def run(self, filename, nargout):
         _, value = Path(filename).read_text().strip().removesuffix(";").split(" = ")
