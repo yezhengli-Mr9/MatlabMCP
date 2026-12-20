@@ -1,0 +1,15 @@
+name: bounded-output-validation
+on: push
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run python -m unittest tests/test_tool_output.py -v
+      - run: uvx ruff check tool_output.py tests/test_tool_output.py
+      - run: uv run python -m py_compile main.py tool_output.py
